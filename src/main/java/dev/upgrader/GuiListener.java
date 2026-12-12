@@ -100,7 +100,7 @@ public final class GuiListener implements Listener {
         if (isInput(slot)) {
             ItemStack incoming = switch (act) {
                 case PLACE_ALL, PLACE_ONE, PLACE_SOME, SWAP_WITH_CURSOR -> e.getCursor();
-                case HOTKEY_SWAP, HOTKEY_MOVE_AND_READD -> e.getClick() == org.bukkit.event.inventory.ClickType.SWAP_OFFHAND
+                case HOTBAR_SWAP, HOTBAR_MOVE_AND_READD -> e.getClick() == org.bukkit.event.inventory.ClickType.SWAP_OFFHAND
                         ? p.getInventory().getItemInOffHand()
                         : (e.getHotbarButton() >= 0 ? p.getInventory().getItem(e.getHotbarButton()) : null);
                 default -> null;
