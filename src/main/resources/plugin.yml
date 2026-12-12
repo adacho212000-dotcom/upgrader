@@ -7,7 +7,7 @@ softdepend: [PlaceholderAPI, LuckPerms]
 commands:
   upgrader:
     description: Otwiera upgradera / komendy admina
-    usage: /upgrader [luck <gracz> <mnoznik> | bind | unbind | reload]
+    usage: /upgrader [top | stats | giveupgrade | bind | unbind | reload]
   updadd:
     description: Ustawia wartosc przedmiotu
     usage: /updadd <wartosc> | /updadd <MATERIAL> <wartosc>

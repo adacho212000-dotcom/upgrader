@@ -10,10 +10,12 @@ spin-ticks: 100
 spin-rotations: 4
 hold-ticks: 30
 
+# Luck = ZWYKLE szczescie z Minecrafta (mikstura/efekt Szczescia, /attribute ... luck itd.)
 luck:
   max-multiplier: 100.0
-  # opcjonalnie: placeholder PlaceholderAPI zwracajacy mnoznik luck, np. "%twojplugin_luck%" (puste = wylaczone)
-  placeholder: ""
+  # "value"    -> mnoznik = wartosc Luck gracza (Luck 2 = x2 szansy, Luck 4 = x4; Luck 0 i 1 = x1)
+  # "plus-one" -> mnoznik = 1 + Luck (Luck 1 = x2, Luck 2 = x3)
+  formula: value
 
 messages:
   no-permission: "&cNie masz uprawnień."
@@ -36,8 +38,6 @@ messages:
   success: "&a&lSUKCES! &7Zdobywasz &e{item}&7."
   fail: "&c&lPORAŻKA! &7Przedmioty przepadły."
   pending-delivered: "&aOdebrano nagrodę z poprzedniego upgrade'u: &e{item}&a."
-  luck-set: "&aLuck gracza {player} ustawiony na x{value}."
-  luck-cleared: "&aLuck gracza {player} zresetowany."
   player-not-found: "&cNie ma takiego gracza online."
   block-bound: "&aTen blok otwiera teraz upgradera."
   block-unbound: "&aTen blok już nie otwiera upgradera."
@@ -61,3 +61,16 @@ messages:
   picker-back: "&cWróć"
   picker-prev: "&7« Poprzednia strona"
   picker-next: "&7Następna strona »"
+  slot-locked: "&cTen slot jest zablokowany. Użyj Ulepszenia Upgradera, aby odblokować więcej slotów."
+  slot-locked-name: "&c&lZablokowany slot"
+  slot-locked-lore: "&7Aby odblokować więcej slotów użyj &dUlepszenia Upgradera&7."
+  upgrade-item-name: "&d&lUlepszenie Upgradera"
+  upgrade-item-lore1: "&7Kliknij prawym przyciskiem myszy,"
+  upgrade-item-lore2: "&7aby odblokować wszystkie sloty upgradera."
+  upgrade-used: "&a&lUlepszenie użyte! &7Masz teraz odblokowane wszystkie sloty upgradera."
+  upgrade-already: "&cMasz już odblokowane wszystkie sloty."
+  upgrade-given: "&aDano Ulepszenie Upgradera graczowi {player}."
+  top-header: "&6&lTOP UPGRADER &7(liczba losowań)"
+  top-line: "&e{pos}. &f{player} &7- &a{rolls} &7losowań &8(wygrane: {wins})"
+  top-empty: "&cNikt jeszcze nie losował."
+  stats-line: "&e{player}&7: &a{rolls} &7losowań, &2{wins} &7wygranych."
