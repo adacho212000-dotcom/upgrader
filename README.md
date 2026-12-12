@@ -52,3 +52,8 @@ Każde losowanie jest liczone (stats.yml). /upgrader top - top 10, /upgrader sta
 - W trakcie animacji klikanie i przeciąganie jest zablokowane.
 - Blokada: shift-click z top-inventory, double-click, hotkeye, przeciąganie na sloty dekoracyjne, creative.
 - Do upgradera wchodzą tylko przedmioty z wartością (domyślnie tylko "czyste", bez nazw/enchantów).
+
+## Klucze i przedmioty z nazwą (np. GetCase)
+Wartość dostaje konkretny przedmiot, który trzymasz w ręce (nazwa, lore, dane): /updadd <wartość>.
+Do upgradera wejdą tylko takie same przedmioty, a po wygranej dostajesz dokładnie ten przedmiot.
+/upgrader upgrade del <gracz> - zabiera graczowi odblokowane sloty (add - odblokowuje).
