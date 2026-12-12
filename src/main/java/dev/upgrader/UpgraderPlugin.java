@@ -6,6 +6,7 @@ import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -41,6 +42,9 @@ public final class UpgraderPlugin extends JavaPlugin implements Listener, Comman
 
     private ValueManager values;
     private LuckManager luck;
+    private StatsManager stats;
+    private NamespacedKey unlockedKey;
+    private NamespacedKey upgradeItemKey;
     private NamespacedKey pendingKey;
     private final Map<UUID, UpgradeSession> sessions = new HashMap<>();
     private final Set<String> boundBlocks = new HashSet<>();
@@ -52,6 +56,9 @@ public final class UpgraderPlugin extends JavaPlugin implements Listener, Comman
         pendingKey = new NamespacedKey(this, "pending_reward");
         values = new ValueManager(this);
         luck = new LuckManager(this);
+        stats = new StatsManager(this);
+        unlockedKey = new NamespacedKey(this, "slots_unlocked");
+        upgradeItemKey = new NamespacedKey(this, "upgrade_item");
         blocksFile = new File(getDataFolder(), "blocks.yml");
         loadBlocks();
 
@@ -65,27 +72,28 @@ public final class UpgraderPlugin extends JavaPlugin implements Listener, Comman
                 pc.setTabCompleter(this);
             }
         }
-        if (!GuiRenderer.canUpdateTitle()) {
-            getLogger().warning("Ta wersja serwera nie pozwala zmieniac tytulu okna - animacja strzalki nie zadziala. Uzyj Purpur/Paper 1.21.1.");
-        }
+        Bukkit.getScheduler().runTaskTimer(this, () -> stats.saveIfDirty(), 1200L, 1200L);
     }
 
     @Override
     public void onDisable() {
         for (UpgradeSession s : new ArrayList<>(sessions.values())) s.shutdown(true);
         sessions.clear();
+        stats.saveIfDirty();
     }
 
     // ------------------------------------------------------------------ dostep
 
     public ValueManager values() { return values; }
     public LuckManager luck() { return luck; }
+    public StatsManager stats() { return stats; }
     public Map<UUID, UpgradeSession> sessions() { return sessions; }
 
     // ------------------------------------------------------------------ wiadomosci
 
     public Component text(String key, String... kv) {
-        String raw = getConfig().getString("messages." + key, "&c[brak: " + key + "]");
+        String raw = getConfig().getString("messages." + key);
+        if (raw == null) raw = "&c[brak: " + key + "]";
         for (int i = 0; i + 1 < kv.length; i += 2) raw = raw.replace("{" + kv[i] + "}", kv[i + 1]);
         return LegacyComponentSerializer.legacyAmpersand().deserialize(raw);
     }
@@ -111,26 +119,16 @@ public final class UpgraderPlugin extends JavaPlugin implements Listener, Comman
 
     // ------------------------------------------------------------------ przedmioty
 
-    /** Przezroczysty przedmiot (resource pack: paper + custom_model_data 1). */
-    public ItemStack blank(Component name, List<Component> lore) {
-        ItemStack it = new ItemStack(Material.PAPER);
-        ItemMeta m = it.getItemMeta();
-        m.setCustomModelData(1);
-        if (name == null) {
-            m.setHideTooltip(true);
-        } else {
-            m.displayName(name);
-            if (lore != null) m.lore(lore);
-        }
-        it.setItemMeta(m);
-        return it;
+    public ItemStack named(Material mat, Component name) {
+        return named(mat, name, null);
     }
 
-    public ItemStack named(Material mat, Component name) {
+    public ItemStack named(Material mat, Component name, List<Component> lore) {
         ItemStack it = new ItemStack(mat);
         ItemMeta m = it.getItemMeta();
-        if (m != null && name != null) {
-            m.displayName(name);
+        if (m != null) {
+            if (name != null) m.displayName(name);
+            if (lore != null) m.lore(lore);
             it.setItemMeta(m);
         }
         return it;
@@ -139,6 +137,7 @@ public final class UpgraderPlugin extends JavaPlugin implements Listener, Comman
     /** Czy przedmiot moze wejsc do upgradera. */
     public boolean valid(ItemStack it) {
         if (it == null || it.getType().isAir() || !values.has(it.getType())) return false;
+        if (isUpgradeItem(it)) return false;
         if (getConfig().getBoolean("allow-custom-items", false)) return true;
         return it.isSimilar(new ItemStack(it.getType()));
     }
@@ -146,6 +145,41 @@ public final class UpgraderPlugin extends JavaPlugin implements Listener, Comman
     public void give(Player p, ItemStack it) {
         Map<Integer, ItemStack> left = p.getInventory().addItem(it);
         for (ItemStack rest : left.values()) p.getWorld().dropItemNaturally(p.getLocation(), rest);
+    }
+
+    // ------------------------------------------------------------------ ulepszenie slotow
+
+    public boolean isUnlocked(Player p) {
+        Byte b = p.getPersistentDataContainer().get(unlockedKey, PersistentDataType.BYTE);
+        return b != null && b == 1;
+    }
+
+    public ItemStack createUpgradeItem(int amount) {
+        ItemStack it = new ItemStack(Material.NETHER_STAR, amount);
+        ItemMeta m = it.getItemMeta();
+        m.displayName(item("upgrade-item-name"));
+        m.lore(List.of(item("upgrade-item-lore1"), item("upgrade-item-lore2")));
+        m.getPersistentDataContainer().set(upgradeItemKey, PersistentDataType.BYTE, (byte) 1);
+        it.setItemMeta(m);
+        return it;
+    }
+
+    public boolean isUpgradeItem(ItemStack it) {
+        if (it == null || it.getType() != Material.NETHER_STAR || !it.hasItemMeta()) return false;
+        return it.getItemMeta().getPersistentDataContainer().has(upgradeItemKey, PersistentDataType.BYTE);
+    }
+
+    private void useUpgradeItem(Player p) {
+        if (isUnlocked(p)) {
+            send(p, "upgrade-already");
+            return;
+        }
+        ItemStack hand = p.getInventory().getItemInMainHand();
+        if (hand.getAmount() <= 1) p.getInventory().setItemInMainHand(null);
+        else hand.setAmount(hand.getAmount() - 1);
+        p.getPersistentDataContainer().set(unlockedKey, PersistentDataType.BYTE, (byte) 1);
+        send(p, "upgrade-used");
+        p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
     }
 
     // ------------------------------------------------------------------ zalegle nagrody (anty-strata)
@@ -230,7 +264,15 @@ public final class UpgraderPlugin extends JavaPlugin implements Listener, Comman
 
     @EventHandler
     public void onInteract(PlayerInteractEvent e) {
-        if (e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getHand() != EquipmentSlot.HAND) return;
+        if (e.getHand() != EquipmentSlot.HAND) return;
+        Action act = e.getAction();
+        if (act != Action.RIGHT_CLICK_BLOCK && act != Action.RIGHT_CLICK_AIR) return;
+        if (isUpgradeItem(e.getPlayer().getInventory().getItemInMainHand())) {
+            e.setCancelled(true);
+            useUpgradeItem(e.getPlayer());
+            return;
+        }
+        if (act != Action.RIGHT_CLICK_BLOCK) return;
         Block b = e.getClickedBlock();
         if (b == null || !boundBlocks.contains(key(b))) return;
         if (e.getPlayer().isSneaking()) return;
@@ -280,31 +322,41 @@ public final class UpgraderPlugin extends JavaPlugin implements Listener, Comman
             open(p);
             return true;
         }
+        String sub0 = args[0].toLowerCase(Locale.ROOT);
+        if (sub0.equals("top")) {
+            showTop(sender);
+            return true;
+        }
+        if (sub0.equals("stats")) {
+            showStats(sender, args);
+            return true;
+        }
         if (!admin(sender)) return true;
 
-        switch (args[0].toLowerCase(Locale.ROOT)) {
+        switch (sub0) {
             case "reload" -> {
                 reloadConfig();
                 values.load();
                 loadBlocks();
                 send(sender, "reloaded");
             }
-            case "luck" -> {
-                if (args.length < 3) {
-                    sender.sendMessage("/upgrader luck <gracz> <mnoznik>   (1 = reset)");
-                    return true;
-                }
-                Player t = Bukkit.getPlayerExact(args[1]);
-                Double mult = parse(args[2]);
+            case "giveupgrade" -> {
+                Player t = args.length >= 2 ? Bukkit.getPlayerExact(args[1]) : (sender instanceof Player sp ? sp : null);
                 if (t == null) {
                     send(sender, "player-not-found");
-                } else if (mult == null || mult < 0) {
-                    send(sender, "bad-number");
-                } else {
-                    luck.set(t, mult);
-                    if (mult <= 1.0) send(sender, "luck-cleared", "player", t.getName());
-                    else send(sender, "luck-set", "player", t.getName(), "value", String.valueOf(mult));
+                    return true;
                 }
+                int amount = 1;
+                if (args.length >= 3) {
+                    try {
+                        amount = Math.max(1, Math.min(64, Integer.parseInt(args[2])));
+                    } catch (NumberFormatException ex) {
+                        send(sender, "bad-number");
+                        return true;
+                    }
+                }
+                give(t, createUpgradeItem(amount));
+                send(sender, "upgrade-given", "player", t.getName());
             }
             case "bind" -> {
                 if (!(sender instanceof Player p)) {
@@ -334,9 +386,46 @@ public final class UpgraderPlugin extends JavaPlugin implements Listener, Comman
                 saveBlocks();
                 send(sender, "block-unbound");
             }
-            default -> sender.sendMessage("/upgrader [luck <gracz> <mnoznik> | bind | unbind | reload]");
+            default -> sender.sendMessage("/upgrader [top | stats [gracz] | giveupgrade [gracz] [ilosc] | bind | unbind | reload]");
         }
         return true;
+    }
+
+    private void showTop(CommandSender sender) {
+        List<Map.Entry<UUID, StatsManager.Entry>> top = stats.top(10);
+        if (top.isEmpty()) {
+            send(sender, "top-empty");
+            return;
+        }
+        send(sender, "top-header");
+        int pos = 1;
+        for (Map.Entry<UUID, StatsManager.Entry> e : top) {
+            send(sender, "top-line", "pos", String.valueOf(pos++), "player", e.getValue().name,
+                    "rolls", String.valueOf(e.getValue().rolls), "wins", String.valueOf(e.getValue().wins));
+        }
+    }
+
+    private void showStats(CommandSender sender, String[] args) {
+        StatsManager.Entry en = null;
+        String name;
+        if (args.length >= 2) {
+            Map.Entry<UUID, StatsManager.Entry> f = stats.findByName(args[1]);
+            if (f == null) {
+                send(sender, "player-not-found");
+                return;
+            }
+            en = f.getValue();
+            name = en.name;
+        } else if (sender instanceof Player p) {
+            en = stats.get(p.getUniqueId());
+            name = p.getName();
+        } else {
+            send(sender, "player-only");
+            return;
+        }
+        send(sender, "stats-line", "player", name,
+                "rolls", String.valueOf(en == null ? 0 : en.rolls),
+                "wins", String.valueOf(en == null ? 0 : en.wins));
     }
 
     private Material materialFromArgs(CommandSender sender, String[] args, int matIndex, String usageKey) {
@@ -415,8 +504,8 @@ public final class UpgraderPlugin extends JavaPlugin implements Listener, Comman
 
         if (name.equals("upgrader")) {
             if (args.length == 1) {
-                for (String s : List.of("luck", "bind", "unbind", "reload")) if (s.startsWith(last)) out.add(s);
-            } else if (args.length == 2 && args[0].equalsIgnoreCase("luck")) {
+                for (String s : List.of("top", "stats", "giveupgrade", "bind", "unbind", "reload")) if (s.startsWith(last)) out.add(s);
+            } else if (args.length == 2 && args[0].equalsIgnoreCase("giveupgrade")) {
                 for (Player p : Bukkit.getOnlinePlayers()) {
                     if (p.getName().toLowerCase(Locale.ROOT).startsWith(last)) out.add(p.getName());
                 }

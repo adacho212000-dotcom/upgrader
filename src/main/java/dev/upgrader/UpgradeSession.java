@@ -64,6 +64,7 @@ public final class UpgradeSession {
     private final UpgraderPlugin plugin;
     private final Player player;
     private final ItemStack[] inputs = new ItemStack[INPUT.length];
+    private final boolean unlocked;
 
     private Material target;
     private State state = State.IDLE;
@@ -83,6 +84,7 @@ public final class UpgradeSession {
     public UpgradeSession(UpgraderPlugin plugin, Player player) {
         this.plugin = plugin;
         this.player = player;
+        this.unlocked = plugin.isUnlocked(player);
     }
 
     public boolean ended() { return ended; }
@@ -98,9 +100,10 @@ public final class UpgradeSession {
         Inventory inv = Bukkit.createInventory(holder, 54, GuiRenderer.title(0, 0, false, "", ""));
         holder.inv = inv;
 
-        ItemStack filler = plugin.blank(null, null);
-        for (int i = 0; i < 54; i++) inv.setItem(i, filler.clone());
-        for (int i = 0; i < INPUT.length; i++) inv.setItem(INPUT[i], inputs[i] == null ? null : inputs[i].clone());
+        for (int i = 0; i < INPUT.length; i++) {
+            if (i < activeCount()) inv.setItem(INPUT[i], inputs[i] == null ? null : inputs[i].clone());
+            else inv.setItem(INPUT[i], lockedItem());
+        }
 
         mainInv = inv;       // tymczasowo, zeby render() dzialal na tym oknie
         Inventory prevPicker = pickerInv;
@@ -140,7 +143,7 @@ public final class UpgradeSession {
 
         Inventory old = mainInv;
         ItemStack[] backup = new ItemStack[INPUT.length];
-        for (int i = 0; i < INPUT.length; i++) {
+        for (int i = 0; i < activeCount(); i++) {
             ItemStack it = old.getItem(INPUT[i]);
             backup[i] = (it == null || it.getType().isAir()) ? null : it.clone();
         }
@@ -182,8 +185,6 @@ public final class UpgradeSession {
             }
             inv.setItem(i, it);
         }
-        ItemStack bar = plugin.blank(null, null);
-        for (int i = 45; i < 54; i++) inv.setItem(i, bar.clone());
         if (holder.page > 0) inv.setItem(45, plugin.named(Material.ARROW, plugin.item("picker-prev")));
         inv.setItem(49, plugin.named(Material.BARRIER, plugin.item("picker-back")));
         if (holder.page < pages - 1) inv.setItem(53, plugin.named(Material.ARROW, plugin.item("picker-next")));
@@ -202,12 +203,32 @@ public final class UpgradeSession {
         openMain();
     }
 
+    // ------------------------------------------------------------------ sloty
+
+    private int activeCount() {
+        return unlocked ? INPUT.length : 1;
+    }
+
+    private int[] slots() {
+        return Arrays.copyOf(INPUT, activeCount());
+    }
+
+    public boolean isActiveInput(int slot) {
+        for (int i = 0; i < activeCount(); i++) if (INPUT[i] == slot) return true;
+        return false;
+    }
+
+    public boolean isLockedInput(int slot) {
+        for (int i = activeCount(); i < INPUT.length; i++) if (INPUT[i] == slot) return true;
+        return false;
+    }
+
     // ------------------------------------------------------------------ obliczenia
 
     private List<ItemStack> currentInputs() {
         List<ItemStack> out = new ArrayList<>();
         if (mainInv != null) {
-            for (int slot : INPUT) {
+            for (int slot : slots()) {
                 ItemStack it = mainInv.getItem(slot);
                 if (it != null && !it.getType().isAir()) out.add(it);
             }
@@ -234,7 +255,7 @@ public final class UpgradeSession {
     private List<ItemStack> drainInputs() {
         List<ItemStack> out = new ArrayList<>();
         if (mainInv != null) {
-            for (int slot : INPUT) {
+            for (int slot : slots()) {
                 ItemStack it = mainInv.getItem(slot);
                 if (it != null && !it.getType().isAir()) out.add(it.clone());
                 mainInv.setItem(slot, null);
@@ -250,7 +271,7 @@ public final class UpgradeSession {
     /** Zwraca graczowi przedmioty, ktore nie maja wartosci (np. admin usunal wpis). */
     private void sanitize() {
         if (mainInv == null) return;
-        for (int slot : INPUT) {
+        for (int slot : slots()) {
             ItemStack it = mainInv.getItem(slot);
             if (it != null && !it.getType().isAir() && !plugin.valid(it)) {
                 mainInv.setItem(slot, null);
@@ -265,7 +286,7 @@ public final class UpgradeSession {
         if (mainInv == null) return stack.getAmount();
         int remaining = stack.getAmount();
         int max = stack.getMaxStackSize();
-        for (int slot : INPUT) {
+        for (int slot : slots()) {
             ItemStack cur = mainInv.getItem(slot);
             if (cur != null && !cur.getType().isAir() && cur.isSimilar(stack) && cur.getAmount() < max) {
                 int add = Math.min(max - cur.getAmount(), remaining);
@@ -276,7 +297,7 @@ public final class UpgradeSession {
                 if (remaining <= 0) return 0;
             }
         }
-        for (int slot : INPUT) {
+        for (int slot : slots()) {
             ItemStack cur = mainInv.getItem(slot);
             if (cur == null || cur.getType().isAir()) {
                 int put = Math.min(max, remaining);
@@ -294,30 +315,18 @@ public final class UpgradeSession {
 
     private void renderItems() {
         if (mainInv == null) return;
-        Calc c = calc();
-        boolean ready = target != null && c.inputValue > 0 && c.targetValue > 0;
+        for (int slot : RIGHT) mainInv.setItem(slot, null);
+        mainInv.setItem(TARGET_SLOT, target != null ? targetItem() : hintItem());
+        for (int slot : BUTTON) mainInv.setItem(slot, null);
+    }
 
-        for (int slot : RIGHT) {
-            if (slot == TARGET_SLOT && target != null) {
-                mainInv.setItem(slot, targetItem());
-            } else {
-                mainInv.setItem(slot, plugin.blank(plugin.item("pick-name"), List.of(plugin.item("pick-lore"))));
-            }
-        }
+    private ItemStack hintItem() {
+        return plugin.named(Material.CHEST, plugin.item("pick-name"), List.of(plugin.item("pick-lore")));
+    }
 
-        Component name = plugin.item(ready && state == State.IDLE ? "btn-name" : "btn-name-off");
-        List<Component> lore = new ArrayList<>();
-        if (state == State.ANIMATING) {
-            lore.add(plugin.item("btn-busy"));
-        } else if (target == null) {
-            lore.add(plugin.item("btn-need-target"));
-        } else if (c.inputValue <= 0) {
-            lore.add(plugin.item("btn-need-items"));
-        } else {
-            lore.add(plugin.item("btn-chance", "chance", String.format(java.util.Locale.ROOT, "%.2f", c.chance * 100)));
-            lore.add(plugin.item("btn-luck", "luck", String.format(java.util.Locale.ROOT, "%.2f", c.luck)));
-        }
-        for (int slot : BUTTON) mainInv.setItem(slot, plugin.blank(name, lore));
+    private ItemStack lockedItem() {
+        return plugin.named(Material.BARRIER, plugin.item("slot-locked-name"),
+                List.of(plugin.item("slot-locked-lore")));
     }
 
     private ItemStack targetItem() {
@@ -373,10 +382,11 @@ public final class UpgradeSession {
         // 1) blokada - od tego momentu nic nie da sie kliknac
         state = State.ANIMATING;
         // 2) zabieramy przedmioty
-        for (int slot : INPUT) mainInv.setItem(slot, null);
+        for (int slot : slots()) mainInv.setItem(slot, null);
         // 3) losujemy z gory
         success = ThreadLocalRandom.current().nextDouble() < c.chance;
         rewardMat = target;
+        plugin.stats().record(player, success);
         // 4) nagroda zapisana w danych gracza zanim ruszy animacja
         if (success) {
             int amount = Math.max(1, plugin.getConfig().getInt("reward-amount", 1));

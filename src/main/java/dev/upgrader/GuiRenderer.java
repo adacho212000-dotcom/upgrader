@@ -4,10 +4,12 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.InventoryView;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.Locale;
 
 /**
@@ -103,45 +105,81 @@ public final class GuiRenderer {
                 .build();
     }
 
-    private static Method titleSetter;
-    private static boolean titleSetterSearched;
+    private static volatile int working = -1;
+    private static boolean warned;
 
-    /** Zmienia tytul otwartego okna (animacja). Wymaga Paper/Purpur. */
-    public static void setTitle(Player p, Component title) {
-        InventoryView view = p.getOpenInventory();
-        if (!titleSetterSearched) {
-            titleSetterSearched = true;
-            for (String name : new String[]{"title", "setTitle"}) {
-                try {
-                    titleSetter = InventoryView.class.getMethod(name, Component.class);
-                    break;
-                } catch (NoSuchMethodException ignored) {
-                    // probujemy nastepna nazwe
+    /** Zmienia tytul otwartego okna (animacja). Probuje kilku metod, bo API Paper sie zmienialo. */
+    public static boolean setTitle(Player p, Component title) {
+        if (working >= 0) {
+            try {
+                if (apply(working, p, title)) return true;
+            } catch (Throwable ignored) {
+                // sprobujemy od nowa
+            }
+            working = -1;
+        }
+        Throwable last = null;
+        for (int i = 0; i < 3; i++) {
+            try {
+                if (apply(i, p, title)) {
+                    working = i;
+                    return true;
                 }
+            } catch (Throwable t) {
+                last = t;
             }
         }
-        if (titleSetter == null) return;
-        try {
-            titleSetter.invoke(view, title);
-        } catch (Exception ignored) {
-            // okno sie zamknelo w trakcie
+        if (!warned) {
+            warned = true;
+            Bukkit.getLogger().warning("[Upgrader] Nie udalo sie zmienic tytulu okna - animacja nie zadziala.");
+            if (last != null) last.printStackTrace();
         }
+        return false;
     }
 
-    public static boolean canUpdateTitle() {
-        setTitleProbe();
-        return titleSetter != null;
-    }
-
-    private static void setTitleProbe() {
-        if (titleSetterSearched) return;
-        titleSetterSearched = true;
-        for (String name : new String[]{"title", "setTitle"}) {
-            try {
-                titleSetter = InventoryView.class.getMethod(name, Component.class);
-                return;
-            } catch (NoSuchMethodException ignored) {
-                // dalej
+    private static boolean apply(int strategy, Player p, Component title) throws Exception {
+        switch (strategy) {
+            case 0: {
+                InventoryView view = p.getOpenInventory();
+                for (String name : new String[]{"title", "setTitle"}) {
+                    try {
+                        Method m = view.getClass().getMethod(name, Component.class);
+                        m.invoke(view, title);
+                        return true;
+                    } catch (NoSuchMethodException ignored) {
+                        // nastepna nazwa
+                    }
+                }
+                return false;
+            }
+            case 1: {
+                Class<?> c = Class.forName("org.bukkit.craftbukkit.inventory.CraftInventoryView");
+                for (Method m : c.getDeclaredMethods()) {
+                    if (m.getName().equals("sendInventoryTitleChange") && Modifier.isStatic(m.getModifiers())
+                            && m.getParameterCount() == 2 && m.getParameterTypes()[1] == Component.class) {
+                        m.setAccessible(true);
+                        m.invoke(null, p.getOpenInventory(), title);
+                        return true;
+                    }
+                }
+                return false;
+            }
+            default: {
+                Object handle = p.getClass().getMethod("getHandle").invoke(p);
+                Object menu = handle.getClass().getField("containerMenu").get(handle);
+                int id = menu.getClass().getField("containerId").getInt(menu);
+                Object type = menu.getClass().getMethod("getType").invoke(menu);
+                Class<?> compCls = Class.forName("net.minecraft.network.chat.Component");
+                Object nms = Class.forName("io.papermc.paper.adventure.PaperAdventure")
+                        .getMethod("asVanilla", Component.class).invoke(null, title);
+                Class<?> pk = Class.forName("net.minecraft.network.protocol.game.ClientboundOpenScreenPacket");
+                Class<?> menuType = Class.forName("net.minecraft.world.inventory.MenuType");
+                Object packet = pk.getConstructor(int.class, menuType, compCls).newInstance(id, type, nms);
+                Object conn = handle.getClass().getField("connection").get(handle);
+                Class<?> packetCls = Class.forName("net.minecraft.network.protocol.Packet");
+                conn.getClass().getMethod("send", packetCls).invoke(conn, packet);
+                p.updateInventory();
+                return true;
             }
         }
     }

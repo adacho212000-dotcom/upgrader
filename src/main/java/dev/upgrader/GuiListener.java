@@ -97,7 +97,7 @@ public final class GuiListener implements Listener {
 
         // ---- klik w gorne okno
         int slot = e.getRawSlot();
-        if (isInput(slot)) {
+        if (s.isActiveInput(slot)) {
             ItemStack incoming = switch (act) {
                 case PLACE_ALL, PLACE_ONE, PLACE_SOME, SWAP_WITH_CURSOR -> e.getCursor();
                 case HOTBAR_SWAP, HOTBAR_MOVE_AND_READD -> e.getClick() == org.bukkit.event.inventory.ClickType.SWAP_OFFHAND
@@ -111,6 +111,8 @@ public final class GuiListener implements Listener {
             }
             e.setCancelled(false);
             s.scheduleRefresh();
+        } else if (s.isLockedInput(slot)) {
+            plugin.send(p, "slot-locked");
         } else if (isRight(slot)) {
             Bukkit.getScheduler().runTask(plugin, () -> s.openPicker(0));
         } else if (isButton(slot)) {
@@ -150,7 +152,7 @@ public final class GuiListener implements Listener {
         }
         int size = top.getSize();
         for (int raw : e.getRawSlots()) {
-            if (raw < size && !isInput(raw)) {
+            if (raw < size && !s.isActiveInput(raw)) {
                 e.setCancelled(true);
                 return;
             }
