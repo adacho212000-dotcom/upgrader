@@ -2,8 +2,6 @@
 max-chance: 95.0
 # Ile sztuk dostaje gracz po udanym upgradzie
 reward-amount: 1
-# false = do upgradera wejda tylko "czyste" przedmioty (bez nazwy, lore, enchantow, uszkodzen)
-allow-custom-items: false
 
 # Animacja (w tickach, 20 = 1 sekunda)
 spin-ticks: 100
@@ -74,3 +72,5 @@ messages:
   top-line: "&e{pos}. &f{player} &7- &a{rolls} &7losowań &8(wygrane: {wins})"
   top-empty: "&cNikt jeszcze nie losował."
   stats-line: "&e{player}&7: &a{rolls} &7losowań, &2{wins} &7wygranych."
+  upgrade-removed: "&aUsunięto odblokowane sloty graczowi {player}. Ma znów 1 slot."
+  upgrade-added: "&aOdblokowano wszystkie sloty graczowi {player}."
