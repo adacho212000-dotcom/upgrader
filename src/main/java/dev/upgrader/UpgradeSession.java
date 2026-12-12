@@ -57,6 +57,11 @@ public final class UpgradeSession {
         @Override public UpgradeSession session() { return session; }
         @Override public Inventory getInventory() { return inv; }
         public int page() { return page; }
+        List<ValueManager.Entry> snapshot = new ArrayList<>();
+        public ValueManager.Entry entryAt(int slot) {
+            int idx = page * 45 + slot;
+            return (slot >= 0 && idx < snapshot.size()) ? snapshot.get(idx) : null;
+        }
     }
 
     private record Calc(double inputValue, double targetValue, double luck, double chance) {}
@@ -66,7 +71,7 @@ public final class UpgradeSession {
     private final ItemStack[] inputs = new ItemStack[INPUT.length];
     private final boolean unlocked;
 
-    private Material target;
+    private ValueManager.Entry target;
     private State state = State.IDLE;
     private Inventory mainInv;      // != null tylko gdy gracz widzi glowne okno
     private Inventory pickerInv;    // != null tylko gdy gracz widzi liste wyboru
@@ -76,7 +81,7 @@ public final class UpgradeSession {
     private BukkitTask task;
     private boolean delivered;
     private boolean success;
-    private Material rewardMat;
+    private String rewardName = "";
     private double finalAngle;
     private int ticks;
     private int lastFrame = -1;
@@ -166,34 +171,42 @@ public final class UpgradeSession {
     }
 
     private void fillPicker(PickerHolder holder, int page) {
-        List<Map.Entry<Material, Double>> list = plugin.values().sorted();
+        holder.snapshot = plugin.values().sorted();
+        List<ValueManager.Entry> list = holder.snapshot;
         int pages = Math.max(1, (list.size() + 44) / 45);
         holder.page = Math.max(0, Math.min(page, pages - 1));
         Inventory inv = holder.inv;
         inv.clear();
         for (int i = 0; i < 45; i++) {
-            int idx = holder.page * 45 + i;
-            if (idx >= list.size()) break;
-            Map.Entry<Material, Double> e = list.get(idx);
-            ItemStack it = new ItemStack(e.getKey());
-            ItemMeta m = it.getItemMeta();
-            if (m != null) {
-                m.lore(List.of(
-                        plugin.item("picker-value", "value", GuiRenderer.formatValue(e.getValue())),
-                        plugin.item("picker-click")));
-                it.setItemMeta(m);
-            }
-            inv.setItem(i, it);
+            ValueManager.Entry e = holder.entryAt(i);
+            if (e == null) break;
+            inv.setItem(i, withLore(e.item, List.of(
+                    plugin.item("picker-value", "value", GuiRenderer.formatValue(e.value)),
+                    plugin.item("picker-click"))));
         }
         if (holder.page > 0) inv.setItem(45, plugin.named(Material.ARROW, plugin.item("picker-prev")));
         inv.setItem(49, plugin.named(Material.BARRIER, plugin.item("picker-back")));
         if (holder.page < pages - 1) inv.setItem(53, plugin.named(Material.ARROW, plugin.item("picker-next")));
     }
 
-    public void select(Material m) {
+    /** Kopia przedmiotu z dopisanymi liniami opisu (oryginalna nazwa i lore zostaja). */
+    private ItemStack withLore(ItemStack base, List<Component> extra) {
+        ItemStack it = base.clone();
+        ItemMeta m = it.getItemMeta();
+        if (m == null) return it;
+        List<Component> lore = m.lore() == null ? new ArrayList<>() : new ArrayList<>(m.lore());
+        lore.add(Component.empty());
+        lore.addAll(extra);
+        m.lore(lore);
+        it.setItemMeta(m);
+        return it;
+    }
+
+    public void select(ValueManager.Entry e) {
         if (ended || pickerInv == null) return;
-        if (!plugin.values().has(m)) return;
-        target = m;
+        ValueManager.Entry live = plugin.values().byId(e.id);
+        if (live == null) return;
+        target = live;
         player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, 1.2f);
         openMain();
     }
@@ -238,10 +251,19 @@ public final class UpgradeSession {
         return out;
     }
 
+    /** Aktualny wpis celu (jesli admin go usunal, cel jest zerowany). */
+    private ValueManager.Entry liveTarget() {
+        if (target == null) return null;
+        ValueManager.Entry cur = plugin.values().byId(target.id);
+        target = cur;
+        return cur;
+    }
+
     private Calc calc() {
         double in = 0;
-        for (ItemStack it : currentInputs()) in += plugin.values().get(it.getType()) * it.getAmount();
-        double tv = target == null ? 0 : plugin.values().get(target);
+        for (ItemStack it : currentInputs()) in += plugin.values().valueOf(it) * it.getAmount();
+        ValueManager.Entry t = liveTarget();
+        double tv = t == null ? 0 : t.value;
         double luck = plugin.luck().multiplier(player);
         double chance = 0;
         if (in > 0 && tv > 0) {
@@ -330,16 +352,9 @@ public final class UpgradeSession {
     }
 
     private ItemStack targetItem() {
-        ItemStack it = new ItemStack(target);
-        ItemMeta m = it.getItemMeta();
-        if (m != null) {
-            m.displayName(plugin.item("target-name", "item", UpgraderPlugin.nice(target)));
-            m.lore(List.of(
-                    plugin.item("target-value", "value", GuiRenderer.formatValue(plugin.values().get(target))),
-                    plugin.item("target-click")));
-            it.setItemMeta(m);
-        }
-        return it;
+        return withLore(target.item, List.of(
+                plugin.item("target-value", "value", GuiRenderer.formatValue(target.value)),
+                plugin.item("target-click")));
     }
 
     /** Przelicza okno: waliduje sloty, odswieza przedmioty i tytul. */
@@ -368,8 +383,7 @@ public final class UpgradeSession {
         }
         sanitize();
         Calc c = calc();
-        if (target == null || !plugin.values().has(target)) {
-            target = null;
+        if (target == null) {
             plugin.send(player, "pick-target");
             refresh();
             return;
@@ -385,12 +399,14 @@ public final class UpgradeSession {
         for (int slot : slots()) mainInv.setItem(slot, null);
         // 3) losujemy z gory
         success = ThreadLocalRandom.current().nextDouble() < c.chance;
-        rewardMat = target;
+        rewardName = UpgraderPlugin.describe(target.item);
         plugin.stats().record(player, success);
         // 4) nagroda zapisana w danych gracza zanim ruszy animacja
         if (success) {
+            ItemStack reward = target.item.clone();
             int amount = Math.max(1, plugin.getConfig().getInt("reward-amount", 1));
-            plugin.storePending(player, new ItemStack(target, amount));
+            reward.setAmount(Math.min(amount, reward.getMaxStackSize()));
+            plugin.storePending(player, reward);
         }
         delivered = false;
 
@@ -462,7 +478,7 @@ public final class UpgradeSession {
         ItemStack reward = plugin.takePending(player);
         if (reward != null) plugin.give(player, reward);
         if (success) {
-            plugin.send(player, "success", "item", UpgraderPlugin.nice(rewardMat));
+            plugin.send(player, "success", "item", rewardName);
             player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
         } else {
             plugin.send(player, "fail");

@@ -124,11 +124,9 @@ public final class GuiListener implements Listener {
         if (e.getClickedInventory() != top) return;
         int slot = e.getRawSlot();
         if (slot < 45) {
-            List<Map.Entry<Material, Double>> list = plugin.values().sorted();
-            int idx = ph.page() * 45 + slot;
-            if (idx < list.size()) {
-                Material m = list.get(idx).getKey();
-                Bukkit.getScheduler().runTask(plugin, () -> s.select(m));
+            ValueManager.Entry en = ph.entryAt(slot);
+            if (en != null) {
+                Bukkit.getScheduler().runTask(plugin, () -> s.select(en));
             }
         } else if (slot == 45) {
             Bukkit.getScheduler().runTask(plugin, () -> s.openPicker(ph.page() - 1));

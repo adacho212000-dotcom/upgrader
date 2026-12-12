@@ -28,6 +28,7 @@ public final class GuiRenderer {
 
     public static final int POINTER_FRAMES = 120;
     private static final int OVERLAY_ADVANCE = 177; // szerokosc 176 + 1
+    private static final int RING_X = 59, RING_ADV = 61; // kolo/strzalka: glif 60 px szeroki, rysowany w 4x rozdzielczosci
 
     private GuiRenderer() {}
 
@@ -91,9 +92,9 @@ public final class GuiRenderer {
         StringBuilder g = new StringBuilder();
         g.append(shift(-8));                                  // tytul zaczyna sie 8px od lewej krawedzi
         g.append((char) BG).append(shift(-OVERLAY_ADVANCE));
-        g.append((char) (RING + step)).append(shift(-OVERLAY_ADVANCE));
+        g.append(shift(RING_X)).append((char) (RING + step)).append(shift(-(RING_X + RING_ADV)));
         g.append((char) (buttonOn ? BTN_ON : BTN_OFF)).append(shift(-OVERLAY_ADVANCE));
-        g.append((char) (POINTER + frame)).append(shift(-OVERLAY_ADVANCE));
+        g.append(shift(RING_X)).append((char) (POINTER + frame)).append(shift(-(RING_X + RING_ADV)));
         g.append(text(formatPercent(pct), PCT, 89));
         g.append(text(leftValue, VAL, 26));
         g.append(text(rightValue, VAL, 152));
