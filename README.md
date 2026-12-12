@@ -28,12 +28,22 @@ Przy każdej zmianie paczki zmienia się sha1.
 /updlist                     - lista wartości
 /upgrader                    - otwiera upgradera (upgrader.use, domyślnie wszyscy)
 /upgrader bind | unbind      - patrzysz na blok: prawy klik w niego otwiera upgradera (kucanie omija)
-/upgrader luck <gracz> <x>   - ustawia luck (1 = reset)
+/upgrader giveupgrade [gracz] [ilość] - daje Ulepszenie Upgradera
+/upgrader top | stats [gracz]        - topka i statystyki losowań
 /upgrader reload
 
 ## Luck
-Brany jest największy z: permisji upgrader.luck.<liczba> (np. upgrader.luck.2, upgrader.luck.4 - działa z LuckPerms),
-komendy /upgrader luck oraz opcjonalnego placeholdera (config: luck.placeholder, wymaga PlaceholderAPI).
+To zwykłe szczęście z Minecrafta (atrybut Luck). Domyślnie mnożnik = wartość Luck: Luck 2 = x2 szansy, Luck 4 = x4.
+Ustawisz je np. efektem: /effect give <gracz> luck 999999 1   (Luck II = +2)
+albo na stałe: /attribute <gracz> minecraft:luck base set 4
+Formułę zmienisz w config.yml (luck.formula: value / plus-one).
+
+## Sloty i ulepszenie
+Na start gracz ma 1 slot. Pozostałe 5 to bariery. /upgrader giveupgrade [gracz] [ilość] daje Nether Star
+"Ulepszenie Upgradera" - prawy klik odblokowuje wszystkie sloty na stałe.
+
+## Topka
+Każde losowanie jest liczone (stats.yml). /upgrader top - top 10, /upgrader stats [gracz].
 
 ## Zabezpieczenia przed dupem
 - Przedmioty są zabierane w momencie kliknięcia UPGRADE, zanim ruszy animacja.
