@@ -1,0 +1,63 @@
+# Maksymalna szansa w % (po uwzglednieniu luck)
+max-chance: 95.0
+# Ile sztuk dostaje gracz po udanym upgradzie
+reward-amount: 1
+# false = do upgradera wejda tylko "czyste" przedmioty (bez nazwy, lore, enchantow, uszkodzen)
+allow-custom-items: false
+
+# Animacja (w tickach, 20 = 1 sekunda)
+spin-ticks: 100
+spin-rotations: 4
+hold-ticks: 30
+
+luck:
+  max-multiplier: 100.0
+  # opcjonalnie: placeholder PlaceholderAPI zwracajacy mnoznik luck, np. "%twojplugin_luck%" (puste = wylaczone)
+  placeholder: ""
+
+messages:
+  no-permission: "&cNie masz uprawnień."
+  player-only: "&cTa komenda jest tylko dla graczy."
+  usage-updadd: "&cUżycie: /updadd <wartość> (przedmiot w ręce) albo /updadd <MATERIAL> <wartość>"
+  usage-updel: "&cUżycie: /updel (przedmiot w ręce) albo /updel <MATERIAL>"
+  hold-item: "&cWeź przedmiot do ręki albo podaj nazwę materiału."
+  bad-number: "&cNieprawidłowa liczba."
+  bad-material: "&cNieznany przedmiot."
+  value-set: "&aUstawiono wartość &e{item} &ana &e{value}&a."
+  value-removed: "&aUsunięto &e{item} &az upgradera."
+  value-missing: "&c{item} nie ma ustawionej wartości."
+  list-header: "&6Przedmioty w upgraderze ({count}):"
+  list-line: "&7- &e{item} &7= &f{value}"
+  list-empty: "&cNie ma jeszcze żadnych przedmiotów. Użyj /updadd."
+  invalid-item: "&cTego przedmiotu nie można tu włożyć (brak wartości albo zmieniony przedmiot)."
+  pick-target: "&cNajpierw wybierz przedmiot, który chcesz zdobyć (kliknij panel po prawej)."
+  put-items: "&cWłóż przedmioty do ulepszenia (panel po lewej)."
+  busy: "&cUpgrader właśnie pracuje, poczekaj chwilę."
+  success: "&a&lSUKCES! &7Zdobywasz &e{item}&7."
+  fail: "&c&lPORAŻKA! &7Przedmioty przepadły."
+  pending-delivered: "&aOdebrano nagrodę z poprzedniego upgrade'u: &e{item}&a."
+  luck-set: "&aLuck gracza {player} ustawiony na x{value}."
+  luck-cleared: "&aLuck gracza {player} zresetowany."
+  player-not-found: "&cNie ma takiego gracza online."
+  block-bound: "&aTen blok otwiera teraz upgradera."
+  block-unbound: "&aTen blok już nie otwiera upgradera."
+  look-at-block: "&cPatrz na blok (max 6 kratek)."
+  reloaded: "&aPrzeładowano."
+  btn-name: "&a&lUPGRADE"
+  btn-name-off: "&7&lUPGRADE"
+  btn-chance: "&7Szansa: &f{chance}%"
+  btn-luck: "&7Luck: &fx{luck}"
+  btn-need-target: "&cWybierz przedmiot po prawej."
+  btn-need-items: "&cWłóż przedmioty po lewej."
+  btn-busy: "&eTrwa losowanie..."
+  pick-name: "&e&lWybierz przedmiot"
+  pick-lore: "&7Kliknij, aby zobaczyć listę przedmiotów"
+  target-name: "&e{item}"
+  target-value: "&7Wartość: &f{value}"
+  target-click: "&8Kliknij, aby zmienić"
+  picker-title: "Wybierz przedmiot"
+  picker-value: "&7Wartość: &f{value}"
+  picker-click: "&eKliknij, aby wybrać"
+  picker-back: "&cWróć"
+  picker-prev: "&7« Poprzednia strona"
+  picker-next: "&7Następna strona »"
