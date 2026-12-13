@@ -449,6 +449,7 @@ public final class UpgraderPlugin extends JavaPlugin implements Listener, Comman
         String sub = args.length == 0 ? "top" : args[0].toLowerCase(Locale.ROOT);
         switch (sub) {
             case "top" -> watch.showTop(sender);
+            case "status" -> watch.showStatus(sender);
             case "info" -> {
                 if (args.length < 2) sender.sendMessage("/acwatch info <gracz>");
                 else watch.showInfo(sender, args[1]);
@@ -457,7 +458,7 @@ public final class UpgraderPlugin extends JavaPlugin implements Listener, Comman
                 if (args.length < 2) sender.sendMessage("/acwatch clear <gracz>");
                 else watch.clear(sender, args[1]);
             }
-            default -> sender.sendMessage("/acwatch [top | info <gracz> | clear <gracz>]");
+            default -> sender.sendMessage("/acwatch [top | status | info <gracz> | clear <gracz>]");
         }
         return true;
     }
@@ -607,7 +608,7 @@ public final class UpgraderPlugin extends JavaPlugin implements Listener, Comman
             }
         } else if (name.equals("acwatch")) {
             if (args.length == 1) {
-                for (String s2 : List.of("top", "info", "clear")) if (s2.startsWith(last)) out.add(s2);
+                for (String s2 : List.of("top", "status", "info", "clear")) if (s2.startsWith(last)) out.add(s2);
             } else if (args.length == 2) {
                 for (Player p : Bukkit.getOnlinePlayers()) {
                     if (p.getName().toLowerCase(Locale.ROOT).startsWith(last)) out.add(p.getName());

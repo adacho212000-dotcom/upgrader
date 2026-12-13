@@ -14,6 +14,7 @@ public final class EventItems {
     public static final String GRENADE = "grenade_cobweb";
     public static final String BOX = "insta_box";
     public static final String WAND = "zone_wand";
+    public static final String ANTI = "anti_cobweb";
 
     private final UpgraderPlugin plugin;
     private final NamespacedKey key;
@@ -29,6 +30,7 @@ public final class EventItems {
             case GRENADE -> mat = Material.SNOWBALL;
             case BOX -> mat = Material.PRISMARINE_SHARD;
             case WAND -> mat = Material.BLAZE_ROD;
+            case ANTI -> mat = Material.FLINT;
             default -> {
                 return null;
             }

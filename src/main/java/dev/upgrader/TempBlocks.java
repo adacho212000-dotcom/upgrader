@@ -84,6 +84,20 @@ public final class TempBlocks implements Listener {
         return tracked.containsKey(key(b));
     }
 
+    /** Natychmiast przywraca jeden tymczasowy blok. Zwraca true, jesli byl tymczasowy. */
+    public boolean restoreNow(Block b) {
+        Entry en = tracked.remove(key(b));
+        if (en == null) return false;
+        if (b.getType() == en.placed) {
+            try {
+                b.setBlockData(Bukkit.createBlockData(en.original), true);
+            } catch (IllegalArgumentException ex) {
+                b.setType(Material.AIR, false);
+            }
+        }
+        return true;
+    }
+
     /** Stawia material w podanych blokach i po 'seconds' przywraca stare. Zwraca ile bloków postawiono. */
     public int place(Material mat, Collection<Block> cells, int seconds) {
         List<Entry> entries = new ArrayList<>();

@@ -44,6 +44,9 @@ public final class WatchManager {
 
     private final UpgraderPlugin plugin;
     private final Map<UUID, Rec> map = new ConcurrentHashMap<>();
+    private final Map<String, Integer> received = new ConcurrentHashMap<>();
+    private volatile String lastFlag = "-";
+    private volatile long lastFlagAt;
 
     public WatchManager(UpgraderPlugin plugin) {
         this.plugin = plugin;
@@ -60,6 +63,12 @@ public final class WatchManager {
     /** Zapisuje flage. Mozna wolac z dowolnego watku. */
     public void record(UUID id, String name, String source, String check) {
         String chk = (check == null || check.isBlank()) ? "?" : check.trim();
+        received.merge(source.toLowerCase(Locale.ROOT), 1, Integer::sum);
+        lastFlag = source + " / " + (name != null ? name : id) + " / " + chk;
+        lastFlagAt = System.currentTimeMillis();
+        if (plugin.getConfig().getBoolean("watch.debug", false)) {
+            plugin.getLogger().info("[watch] flaga: " + lastFlag);
+        }
         for (String ignored : plugin.getConfig().getStringList("watch.ignore-checks")) {
             if (ignored.equalsIgnoreCase(chk)) return;
         }
@@ -227,6 +236,15 @@ public final class WatchManager {
             plugin.send(sender, "watch-info-check", "check", checks.get(i).getKey(),
                     "count", String.valueOf(checks.get(i).getValue()));
         }
+    }
+
+    public void showStatus(CommandSender sender) {
+        long ago = lastFlagAt == 0 ? -1 : (System.currentTimeMillis() - lastFlagAt) / 1000;
+        plugin.send(sender, "watch-status",
+                "shard", String.valueOf(received.getOrDefault("shard", 0)),
+                "grim", String.valueOf(received.getOrDefault("grim", 0)),
+                "last", lastFlag,
+                "ago", ago < 0 ? "-" : ago + "s temu");
     }
 
     public void clear(CommandSender sender, String name) {

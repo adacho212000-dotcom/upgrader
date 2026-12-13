@@ -46,6 +46,7 @@ public final class EventModule implements Listener, CommandExecutor, TabComplete
     private final NamespacedKey grenadeKey;
     private final Map<UUID, Long> grenadeCooldown = new HashMap<>();
     private final Map<UUID, Long> boxCooldown = new HashMap<>();
+    private final Map<UUID, Long> antiCooldown = new HashMap<>();
 
     public EventModule(UpgraderPlugin plugin) {
         this.plugin = plugin;
@@ -125,17 +126,27 @@ public final class EventModule implements Listener, CommandExecutor, TabComplete
         if (type.equals(EventItems.BOX) && (a == Action.RIGHT_CLICK_AIR || a == Action.RIGHT_CLICK_BLOCK)) {
             e.setCancelled(true);
             useBox(p, hand);
+        } else if (type.equals(EventItems.ANTI) && (a == Action.RIGHT_CLICK_AIR || a == Action.RIGHT_CLICK_BLOCK)) {
+            e.setCancelled(true);
+            useAnti(p, hand);
         }
     }
 
+    /** Box: puste wnetrze inner-size x inner-size x inner-height, wokol sciana grubosci 1 (podloga i sufit tez). */
     private List<Block> boxCells(Location l) {
         World w = l.getWorld();
+        int size = Math.max(1, Math.min(7, plugin.getConfig().getInt("events.box.inner-size", 3)));
+        if (size % 2 == 0) size++;                                   // srodek musi byc na graczu
+        int h = Math.max(2, Math.min(6, plugin.getConfig().getInt("events.box.inner-height", 3)));
+        int r = (size - 1) / 2;
+        int wall = r + 1;
         int bx = l.getBlockX(), by = l.getBlockY(), bz = l.getBlockZ();
         List<Block> out = new ArrayList<>();
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                for (int dy = -1; dy <= 2; dy++) {
-                    if (dx == 0 && dz == 0 && (dy == 0 || dy == 1)) continue;   // tu stoi gracz
+        for (int dx = -wall; dx <= wall; dx++) {
+            for (int dz = -wall; dz <= wall; dz++) {
+                for (int dy = -1; dy <= h; dy++) {
+                    boolean inside = Math.abs(dx) <= r && Math.abs(dz) <= r && dy >= 0 && dy <= h - 1;
+                    if (inside) continue;
                     out.add(w.getBlockAt(bx + dx, by + dy, bz + dz));
                 }
             }
@@ -174,6 +185,44 @@ public final class EventModule implements Listener, CommandExecutor, TabComplete
         consume(p, hand);
         p.getWorld().playSound(p.getLocation(), Sound.BLOCK_ANVIL_PLACE, 1f, 0.8f);
         plugin.send(p, "box-used", "seconds", String.valueOf(seconds));
+    }
+
+    // ------------------------------------------------------------------ Anty Pajeczyna
+
+    private void useAnti(Player p, ItemStack hand) {
+        if (cooldown(antiCooldown, p, "events.anti-cobweb.cooldown-seconds", 3)) return;
+        antiCooldown.remove(p.getUniqueId());          // cooldown naliczamy dopiero po udanym uzyciu
+
+        int r = Math.max(1, Math.min(5, plugin.getConfig().getInt("events.anti-cobweb.radius", 1)));
+        boolean natural = plugin.getConfig().getBoolean("events.anti-cobweb.remove-natural", true);
+        Location l = p.getLocation();
+        World w = l.getWorld();
+        int bx = l.getBlockX(), by = l.getBlockY(), bz = l.getBlockZ();
+
+        int removed = 0;
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dy = -r; dy <= r; dy++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    Block b = w.getBlockAt(bx + dx, by + dy, bz + dz);
+                    if (b.getType() != Material.COBWEB) continue;
+                    if (temp.restoreNow(b)) {
+                        removed++;
+                    } else if (natural) {
+                        b.setType(Material.AIR, true);   // bez dropu
+                        removed++;
+                    }
+                }
+            }
+        }
+        if (removed == 0) {
+            plugin.send(p, "anti-nothing");
+            return;
+        }
+        antiCooldown.put(p.getUniqueId(), System.currentTimeMillis());
+        consume(p, hand);
+        w.playSound(l, Sound.ENTITY_SHEEP_SHEAR, 1f, 1.2f);
+        w.spawnParticle(Particle.CLOUD, l.clone().add(0, 1, 0), 15, 0.5, 0.5, 0.5, 0.02);
+        plugin.send(p, "anti-used", "count", String.valueOf(removed));
     }
 
     // ------------------------------------------------------------------ Granat Pajeczyna
@@ -268,7 +317,7 @@ public final class EventModule implements Listener, CommandExecutor, TabComplete
             return true;
         }
         if (args.length < 2 || !args[0].equalsIgnoreCase("give")) {
-            sender.sendMessage("/eventitem give <cobweb|box|upgrade> [gracz] [ilosc]");
+            sender.sendMessage("/eventitem give <cobweb|box|anticobweb|upgrade> [gracz] [ilosc]");
             return true;
         }
         Player target = args.length >= 3 ? Bukkit.getPlayerExact(args[2])
@@ -290,6 +339,7 @@ public final class EventModule implements Listener, CommandExecutor, TabComplete
         switch (args[1].toLowerCase(Locale.ROOT)) {
             case "cobweb", "grenade" -> it = items.create(EventItems.GRENADE, amount);
             case "box" -> it = items.create(EventItems.BOX, amount);
+            case "anticobweb", "anti" -> it = items.create(EventItems.ANTI, amount);
             case "upgrade" -> it = plugin.createUpgradeItem(amount);
             default -> it = null;
         }
@@ -400,7 +450,7 @@ public final class EventModule implements Listener, CommandExecutor, TabComplete
         String last = args.length == 0 ? "" : args[args.length - 1].toLowerCase(Locale.ROOT);
         if (cmd.getName().equalsIgnoreCase("eventitem")) {
             if (args.length == 1) out.add("give");
-            else if (args.length == 2) for (String s : List.of("cobweb", "box", "upgrade")) out.add(s);
+            else if (args.length == 2) for (String s : List.of("cobweb", "box", "anticobweb", "upgrade")) out.add(s);
             else if (args.length == 3) for (Player p : Bukkit.getOnlinePlayers()) out.add(p.getName());
         } else {
             if (args.length == 1) {
