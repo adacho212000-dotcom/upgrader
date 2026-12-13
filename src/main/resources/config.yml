@@ -84,6 +84,36 @@ messages:
   watch-info-check: "&7  - &f{check}&7: &e{count}"
   watch-no-data: "&cBrak flag dla gracza {player}."
   watch-cleared: "&aWyczyszczono flagi gracza {player}."
+  item-grenade_cobweb-name: "&f&lGranat Pajęczyna"
+  item-grenade_cobweb-lore1: "&7Rzuć, a w miejscu uderzenia"
+  item-grenade_cobweb-lore2: "&7pojawią się pajęczyny na chwilę."
+  item-insta_box-name: "&5&lInsta Box"
+  item-insta_box-lore1: "&7Kliknij prawym przyciskiem, aby otoczyć się"
+  item-insta_box-lore2: "&7obsydianowym boxem na chwilę."
+  item-zone_wand-name: "&6&lSelektor stref"
+  item-zone_wand-lore1: "&7Lewy klik: pozycja 1, prawy klik: pozycja 2"
+  item-zone_wand-lore2: "&7Potem: &f/strefa create <nazwa>"
+  cooldown: "&cPoczekaj jeszcze {seconds}s."
+  grenade-blocked-zone: "&cTutaj nie można użyć Granatu Pajęczyny."
+  box-blocked-zone: "&cTutaj nie można użyć Insta Boxa."
+  box-nothing: "&cNie ma gdzie postawić boxa."
+  box-used: "&5Insta Box postawiony! Zniknie za {seconds}s."
+  ev-given: "&aDano {amount}x {item} &agraczowi {player}."
+  ev-bad-type: "&cTyp: cobweb, box lub upgrade."
+  zone-wand-given: "&aOtrzymano Selektor stref."
+  zone-pos1: "&6Pozycja 1: &f{pos}"
+  zone-pos2: "&6Pozycja 2: &f{pos}"
+  zone-need-selection: "&cZaznacz dwa narożniki selektorem (w tym samym świecie)."
+  zone-created: "&aStworzono strefę &e{name} &7(blokuje pajęczynę: {cobweb}, box: {box})."
+  zone-exists: "&cStrefa o tej nazwie już istnieje."
+  zone-deleted: "&aUsunięto strefę {name}."
+  zone-not-found: "&cNie ma takiej strefy."
+  zone-bad-name: "&cNazwa: tylko małe litery, cyfry, - i _."
+  zone-list-header: "&6Strefy ({count}):"
+  zone-list-line: "&7- &e{name} &8({world}) &7pajęczyna: {cobweb}, box: {box}"
+  zone-list-empty: "&cBrak stref."
+  zone-here: "&aStoisz w strefie &e{name} &7(blokuje pajęczynę: {cobweb}, box: {box})."
+  zone-none-here: "&7Nie stoisz w żadnej strefie."
 
 # ---- Wspolny nadzor anticheatow (Shard + Grim) ----
 watch:
@@ -100,3 +130,14 @@ watch:
     rules:                     # ban gdy spelniona choc jedna regula (liczby flag w oknie)
       - { shard: 25 }
       - { shard: 10, grim: 15 }
+
+# ---- Przedmioty eventowe ----
+events:
+  grenade:
+    radius: 2                  # promien pajeczyn (kratki, max 5)
+    duration-seconds: 60       # po tylu sekundach wszystko wraca do normy
+    cooldown-seconds: 2
+  box:
+    material: OBSIDIAN
+    duration-seconds: 60
+    cooldown-seconds: 5

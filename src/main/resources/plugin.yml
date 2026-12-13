@@ -20,7 +20,16 @@ commands:
   acwatch:
     description: Ranking podejrzanych graczy (flagi Shard + Grim)
     usage: /acwatch [top | info <gracz> | clear <gracz>]
+  eventitem:
+    description: Daje przedmioty eventowe
+    usage: /eventitem give <cobweb|box|upgrade> [gracz] [ilosc]
+  strefa:
+    description: Strefy, w ktorych granat pajeczyna / insta box nie dzialaja
+    usage: /strefa [wand | create | delete | list | info]
+    aliases: [zone]
 permissions:
+  upgrader.zone:
+    default: op
   upgrader.watch:
     default: op
   upgrader.use:
