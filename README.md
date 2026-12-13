@@ -57,3 +57,9 @@ Każde losowanie jest liczone (stats.yml). /upgrader top - top 10, /upgrader sta
 Wartość dostaje konkretny przedmiot, który trzymasz w ręce (nazwa, lore, dane): /updadd <wartość>.
 Do upgradera wejdą tylko takie same przedmioty, a po wygranej dostajesz dokładnie ten przedmiot.
 /upgrader upgrade del <gracz> - zabiera graczowi odblokowane sloty (add - odblokowuje).
+
+## Nadzór anticheatów (Shard + Grim)
+/acwatch [top|info <gracz>|clear <gracz>] (upgrader.watch) - ranking podejrzanych z ostatnich 10 minut.
+Flagi Grima plugin odbiera sam (zdarzenie FlagEvent). Shard przekazuje flagi komendą konsoli
+`upgrader flag shard <player> <check_name>` ustawioną w jego punishments.yml.
+Ban: watch.ban w config.yml (domyślnie wyłączony = tryb podglądu).
