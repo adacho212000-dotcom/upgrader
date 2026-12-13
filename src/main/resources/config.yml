@@ -99,7 +99,7 @@ messages:
   box-nothing: "&cNie ma gdzie postawić boxa."
   box-used: "&5Insta Box postawiony! Zniknie za {seconds}s."
   ev-given: "&aDano {amount}x {item} &agraczowi {player}."
-  ev-bad-type: "&cTyp: cobweb, box lub upgrade."
+  ev-bad-type: "&cTyp: cobweb, box, anticobweb lub upgrade."
   zone-wand-given: "&aOtrzymano Selektor stref."
   zone-pos1: "&6Pozycja 1: &f{pos}"
   zone-pos2: "&6Pozycja 2: &f{pos}"
@@ -114,9 +114,16 @@ messages:
   zone-list-empty: "&cBrak stref."
   zone-here: "&aStoisz w strefie &e{name} &7(blokuje pajęczynę: {cobweb}, box: {box})."
   zone-none-here: "&7Nie stoisz w żadnej strefie."
+  watch-status: "&6Odebrane flagi od startu: &fShard {shard}&7, &fGrim {grim}&7. Ostatnia: &f{last} &8({ago})"
+  item-anti_cobweb-name: "&b&lAnty Pajęczyna"
+  item-anti_cobweb-lore1: "&7Kliknij prawym przyciskiem, aby usunąć"
+  item-anti_cobweb-lore2: "&7pajęczyny wokół siebie (3x3x3)."
+  anti-used: "&bUsunięto pajęczyny: &f{count}&b."
+  anti-nothing: "&cNie ma tu żadnych pajęczyn."
 
 # ---- Wspolny nadzor anticheatow (Shard + Grim) ----
 watch:
+  debug: false                 # true = kazda odebrana flaga trafia tez do konsoli
   window-seconds: 600          # flagi starsze niz 10 minut przestaja sie liczyc
   alert-flags: 10              # alert dla staffu po tylu flagach w oknie
   alert-cooldown-seconds: 120
@@ -139,5 +146,11 @@ events:
     cooldown-seconds: 2
   box:
     material: OBSIDIAN
+    inner-size: 3              # puste wnetrze boxa: 3x3 (nieparzysta liczba 1-7)
+    inner-height: 3            # wysokosc wnetrza (2-6)
     duration-seconds: 60
     cooldown-seconds: 5
+  anti-cobweb:
+    radius: 1                  # 1 = obszar 3x3x3 wokol gracza
+    cooldown-seconds: 3
+    remove-natural: true       # true = usuwa tez zwykle pajeczyny, nie tylko te z granatu
