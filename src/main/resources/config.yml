@@ -74,3 +74,29 @@ messages:
   stats-line: "&e{player}&7: &a{rolls} &7losowań, &2{wins} &7wygranych."
   upgrade-removed: "&aUsunięto odblokowane sloty graczowi {player}. Ma znów 1 slot."
   upgrade-added: "&aOdblokowano wszystkie sloty graczowi {player}."
+  watch-alert: "&c[AntiCheat] &f{player} &7ma &c{total} &7flag w {minutes} min &8(Shard: {shard}, Grim: {grim})"
+  watch-would-ban: "&6[AntiCheat] &7Tryb podglądu: &f{player} &7zostałby zbanowany &8(Shard: {shard}, Grim: {grim})"
+  watch-banned: "&4[AntiCheat] &f{player} &czostał zbanowany &8(Shard: {shard}, Grim: {grim})"
+  watch-top-header: "&6&lNajbardziej podejrzani &7(ostatnie {minutes} min)"
+  watch-top-line: "&e{pos}. &f{player} &7- wynik &c{score} &8(Shard: {shard}, Grim: {grim})"
+  watch-top-empty: "&aNikt nie jest teraz podejrzany."
+  watch-info: "&6{player}&7: &c{total} &7flag w {minutes} min, wynik &c{score} &8(Shard: {shard}, Grim: {grim})"
+  watch-info-check: "&7  - &f{check}&7: &e{count}"
+  watch-no-data: "&cBrak flag dla gracza {player}."
+  watch-cleared: "&aWyczyszczono flagi gracza {player}."
+
+# ---- Wspolny nadzor anticheatow (Shard + Grim) ----
+watch:
+  window-seconds: 600          # flagi starsze niz 10 minut przestaja sie liczyc
+  alert-flags: 10              # alert dla staffu po tylu flagach w oknie
+  alert-cooldown-seconds: 120
+  ignore-checks: []            # nazwy checkow do pominiecia (np. szumiace)
+  weights:                     # waga flagi przy rankingu
+    shard: 1.0
+    grim: 1.0
+  ban:
+    enabled: false             # false = TRYB PODGLADU: tylko pisze "zostalby zbanowany"
+    command: "tempban {player} 7d Cheaty wykryte przez anticheat"
+    rules:                     # ban gdy spelniona choc jedna regula (liczby flag w oknie)
+      - { shard: 25 }
+      - { shard: 10, grim: 15 }

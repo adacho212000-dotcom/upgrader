@@ -3,7 +3,7 @@ version: 1.0.0
 main: dev.upgrader.UpgraderPlugin
 api-version: '1.21'
 description: Item upgrader z custom GUI (kolo szansy, strzalka, luck)
-softdepend: [PlaceholderAPI, LuckPerms]
+softdepend: [PlaceholderAPI, LuckPerms, GrimAC]
 commands:
   upgrader:
     description: Otwiera upgradera / komendy admina
@@ -17,7 +17,12 @@ commands:
   updlist:
     description: Lista przedmiotow z wartosciami
     usage: /updlist
+  acwatch:
+    description: Ranking podejrzanych graczy (flagi Shard + Grim)
+    usage: /acwatch [top | info <gracz> | clear <gracz>]
 permissions:
+  upgrader.watch:
+    default: op
   upgrader.use:
     default: true
   upgrader.admin:
