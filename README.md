@@ -77,3 +77,12 @@ Tymczasowe bloki są zapisywane na dysku (tempblocks.yml) - po restarcie/crashu 
 /strefa create <nazwa> [cobweb|box|all] [fullheight]
 /strefa delete <nazwa> | list | info
 W strefie wskazane przedmioty nie działają (granat nie stawia pajęczyn, box się nie stawia).
+
+## Diagnostyka flag
+/acwatch status - ile flag odebrano od startu (Shard / Grim) i kiedy była ostatnia.
+config.yml: watch.debug: true - każda flaga trafia też do konsoli.
+Insta Box: events.box.inner-size / inner-height (domyślnie wnętrze 3x3x3).
+
+## Anty Pajęczyna
+/eventitem give anticobweb - prawy klik usuwa pajęczyny w obszarze 3x3x3 wokół gracza (granatowe wracają do poprzedniego stanu,
+zwykłe znikają bez dropu). Ma cooldown i jest jednorazowy. Ustawienia: config.yml -> events.anti-cobweb.
