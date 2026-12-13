@@ -46,6 +46,7 @@ public final class UpgraderPlugin extends JavaPlugin implements Listener, Comman
     private LuckManager luck;
     private StatsManager stats;
     private WatchManager watch;
+    private EventModule events;
     private NamespacedKey unlockedKey;
     private NamespacedKey upgradeItemKey;
     private NamespacedKey pendingKey;
@@ -61,6 +62,7 @@ public final class UpgraderPlugin extends JavaPlugin implements Listener, Comman
         luck = new LuckManager(this);
         stats = new StatsManager(this);
         watch = new WatchManager(this);
+        events = new EventModule(this);
         unlockedKey = new NamespacedKey(this, "slots_unlocked");
         upgradeItemKey = new NamespacedKey(this, "upgrade_item");
         blocksFile = new File(getDataFolder(), "blocks.yml");
@@ -85,6 +87,7 @@ public final class UpgraderPlugin extends JavaPlugin implements Listener, Comman
         for (UpgradeSession s : new ArrayList<>(sessions.values())) s.shutdown(true);
         sessions.clear();
         stats.saveIfDirty();
+        if (events != null) events.shutdown();
     }
 
     // ------------------------------------------------------------------ dostep
@@ -169,6 +172,7 @@ public final class UpgraderPlugin extends JavaPlugin implements Listener, Comman
     public ItemStack createUpgradeItem(int amount) {
         ItemStack it = new ItemStack(Material.NETHER_STAR, amount);
         ItemMeta m = it.getItemMeta();
+        m.setCustomModelData(1);   // tekstura z resource packa
         m.displayName(item("upgrade-item-name"));
         m.lore(List.of(item("upgrade-item-lore1"), item("upgrade-item-lore2")));
         m.getPersistentDataContainer().set(upgradeItemKey, PersistentDataType.BYTE, (byte) 1);
