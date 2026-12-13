@@ -63,3 +63,17 @@ Do upgradera wejdą tylko takie same przedmioty, a po wygranej dostajesz dokład
 Flagi Grima plugin odbiera sam (zdarzenie FlagEvent). Shard przekazuje flagi komendą konsoli
 `upgrader flag shard <player> <check_name>` ustawioną w jego punishments.yml.
 Ban: watch.ban w config.yml (domyślnie wyłączony = tryb podglądu).
+
+## Przedmioty eventowe
+/eventitem give <cobweb|box|upgrade> [gracz] [ilość]
+- Granat Pajęczyna (śnieżka): rzut -> w miejscu uderzenia pajęczyny, po 60 s wszystko wraca.
+- Insta Box (odłamek pryzmarynu): prawy klik -> obsydianowy box wokół gracza, po 60 s wraca.
+- upgrade = Ulepszenie Upgradera (z nową teksturą).
+Czas, promień, cooldown i materiał boxa: config.yml -> events.
+Tymczasowe bloki są zapisywane na dysku (tempblocks.yml) - po restarcie/crashu wszystko wraca do normy.
+
+## Strefy zakazu (selektor)
+/strefa wand                              - daje Selektor stref (lewy klik = pozycja 1, prawy = pozycja 2)
+/strefa create <nazwa> [cobweb|box|all] [fullheight]
+/strefa delete <nazwa> | list | info
+W strefie wskazane przedmioty nie działają (granat nie stawia pajęczyn, box się nie stawia).
