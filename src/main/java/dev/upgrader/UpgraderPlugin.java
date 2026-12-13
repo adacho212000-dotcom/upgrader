@@ -31,6 +31,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -44,6 +45,7 @@ public final class UpgraderPlugin extends JavaPlugin implements Listener, Comman
     private ValueManager values;
     private LuckManager luck;
     private StatsManager stats;
+    private WatchManager watch;
     private NamespacedKey unlockedKey;
     private NamespacedKey upgradeItemKey;
     private NamespacedKey pendingKey;
@@ -58,6 +60,7 @@ public final class UpgraderPlugin extends JavaPlugin implements Listener, Comman
         values = new ValueManager(this);
         luck = new LuckManager(this);
         stats = new StatsManager(this);
+        watch = new WatchManager(this);
         unlockedKey = new NamespacedKey(this, "slots_unlocked");
         upgradeItemKey = new NamespacedKey(this, "upgrade_item");
         blocksFile = new File(getDataFolder(), "blocks.yml");
@@ -66,7 +69,7 @@ public final class UpgraderPlugin extends JavaPlugin implements Listener, Comman
         getServer().getPluginManager().registerEvents(new GuiListener(this), this);
         getServer().getPluginManager().registerEvents(this, this);
 
-        for (String name : List.of("upgrader", "updadd", "updel", "updlist")) {
+        for (String name : List.of("upgrader", "updadd", "updel", "updlist", "acwatch")) {
             PluginCommand pc = getCommand(name);
             if (pc != null) {
                 pc.setExecutor(this);
@@ -74,6 +77,7 @@ public final class UpgraderPlugin extends JavaPlugin implements Listener, Comman
             }
         }
         Bukkit.getScheduler().runTaskTimer(this, () -> stats.saveIfDirty(), 1200L, 1200L);
+        GrimHook.register(this, watch);
     }
 
     @Override
@@ -301,6 +305,8 @@ public final class UpgraderPlugin extends JavaPlugin implements Listener, Comman
                 return cmdDel(sender, args);
             case "updlist":
                 return cmdList(sender);
+            case "acwatch":
+                return cmdWatch(sender, args);
             default:
                 return false;
         }
@@ -387,6 +393,17 @@ public final class UpgraderPlugin extends JavaPlugin implements Listener, Comman
                     sender.sendMessage("/upgrader upgrade <add|del> <gracz>");
                 }
             }
+            case "flag" -> {
+                if (args.length < 3) {
+                    sender.sendMessage("/upgrader flag <zrodlo> <gracz> [check]");
+                    return true;
+                }
+                String pname = args[2];
+                String check = args.length > 3 ? String.join(" ", Arrays.copyOfRange(args, 3, args.length)) : "?";
+                Player online = Bukkit.getPlayerExact(pname);
+                UUID fid = online != null ? online.getUniqueId() : Bukkit.getOfflinePlayer(pname).getUniqueId();
+                watch.record(fid, online != null ? online.getName() : pname, args[1], check);
+            }
             case "bind" -> {
                 if (!(sender instanceof Player p)) {
                     send(sender, "player-only");
@@ -416,6 +433,27 @@ public final class UpgraderPlugin extends JavaPlugin implements Listener, Comman
                 send(sender, "block-unbound");
             }
             default -> sender.sendMessage("/upgrader [top | stats [gracz] | upgrade <add|del> <gracz> | giveupgrade [gracz] [ilosc] | bind | unbind | reload]");
+        }
+        return true;
+    }
+
+    private boolean cmdWatch(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("upgrader.watch")) {
+            send(sender, "no-permission");
+            return true;
+        }
+        String sub = args.length == 0 ? "top" : args[0].toLowerCase(Locale.ROOT);
+        switch (sub) {
+            case "top" -> watch.showTop(sender);
+            case "info" -> {
+                if (args.length < 2) sender.sendMessage("/acwatch info <gracz>");
+                else watch.showInfo(sender, args[1]);
+            }
+            case "clear" -> {
+                if (args.length < 2) sender.sendMessage("/acwatch clear <gracz>");
+                else watch.clear(sender, args[1]);
+            }
+            default -> sender.sendMessage("/acwatch [top | info <gracz> | clear <gracz>]");
         }
         return true;
     }
@@ -551,7 +589,7 @@ public final class UpgraderPlugin extends JavaPlugin implements Listener, Comman
 
         if (name.equals("upgrader")) {
             if (args.length == 1) {
-                for (String s : List.of("top", "stats", "upgrade", "giveupgrade", "bind", "unbind", "reload")) if (s.startsWith(last)) out.add(s);
+                for (String s : List.of("top", "stats", "upgrade", "giveupgrade", "flag", "bind", "unbind", "reload")) if (s.startsWith(last)) out.add(s);
             } else if (args.length == 2 && args[0].equalsIgnoreCase("upgrade")) {
                 for (String s2 : List.of("add", "del")) if (s2.startsWith(last)) out.add(s2);
             } else if (args.length == 3 && args[0].equalsIgnoreCase("upgrade")) {
@@ -559,6 +597,14 @@ public final class UpgraderPlugin extends JavaPlugin implements Listener, Comman
                     if (p.getName().toLowerCase(Locale.ROOT).startsWith(last)) out.add(p.getName());
                 }
             } else if (args.length == 2 && args[0].equalsIgnoreCase("giveupgrade")) {
+                for (Player p : Bukkit.getOnlinePlayers()) {
+                    if (p.getName().toLowerCase(Locale.ROOT).startsWith(last)) out.add(p.getName());
+                }
+            }
+        } else if (name.equals("acwatch")) {
+            if (args.length == 1) {
+                for (String s2 : List.of("top", "info", "clear")) if (s2.startsWith(last)) out.add(s2);
+            } else if (args.length == 2) {
                 for (Player p : Bukkit.getOnlinePlayers()) {
                     if (p.getName().toLowerCase(Locale.ROOT).startsWith(last)) out.add(p.getName());
                 }
