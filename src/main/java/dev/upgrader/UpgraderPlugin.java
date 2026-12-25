@@ -80,6 +80,7 @@ public final class UpgraderPlugin extends JavaPlugin implements Listener, Comman
         }
         Bukkit.getScheduler().runTaskTimer(this, () -> stats.saveIfDirty(), 1200L, 1200L);
         GrimHook.register(this, watch);
+        if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) PapiHook.hook(this);
     }
 
     @Override

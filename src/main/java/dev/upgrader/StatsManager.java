@@ -7,7 +7,7 @@ import org.bukkit.entity.Player;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -24,7 +24,7 @@ public final class StatsManager {
 
     private final UpgraderPlugin plugin;
     private final File file;
-    private final Map<UUID, Entry> map = new HashMap<>();
+    private final Map<UUID, Entry> map = new ConcurrentHashMap<>();
     private boolean dirty;
 
     public StatsManager(UpgraderPlugin plugin) {
