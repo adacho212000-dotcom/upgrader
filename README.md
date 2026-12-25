@@ -86,3 +86,8 @@ Insta Box: events.box.inner-size / inner-height (domyślnie wnętrze 3x3x3).
 ## Anty Pajęczyna
 /eventitem give anticobweb - prawy klik usuwa pajęczyny w obszarze 3x3x3 wokół gracza (granatowe wracają do poprzedniego stanu,
 zwykłe znikają bez dropu). Ma cooldown i jest jednorazowy. Ustawienia: config.yml -> events.anti-cobweb.
+
+## Placeholdery (PlaceholderAPI) i ranking w ajLeaderboards
+%upgrader_rolls%, %upgrader_wins%, %upgrader_top_<n>_name%, %upgrader_top_<n>_rolls%, %upgrader_top_<n>_wins%
+Test: /papi parse me %upgrader_rolls%
+ajLeaderboards: /ajlb add upgrader_rolls  (bez znaków %)
